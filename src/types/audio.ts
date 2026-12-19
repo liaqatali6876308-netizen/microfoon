@@ -1,4 +1,7 @@
-export type AppView = 'recorder' | 'livemic' | 'library';
+export type AppView = 'recorder' | 'livemic' | 'voicetyping' | 'library';
+
+export const MAX_FILE_DURATION_MINUTES = 300;
+export const MAX_FILE_DURATION_MS = MAX_FILE_DURATION_MINUTES * 60 * 1000;
 
 export type VisualizerMode = 'oscilloscope' | 'spectrum';
 

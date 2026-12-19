@@ -3,6 +3,7 @@ import {
   Disc,
   FolderOpen,
   Headphones,
+  Type,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { LibraryView } from './components/LibraryView';
 import { LiveMicView } from './components/LiveMicView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RecorderView } from './components/RecorderView';
+import { VoiceTypingView } from './components/VoiceTypingView';
 import { useAudioEngine } from './hooks/useAudioEngine';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import {
@@ -129,11 +131,25 @@ export default function App() {
     [showToast]
   );
 
+  const handleLimitReached = useCallback(() => {
+    showToast('300 منٹ (5 گھنٹے) کی حد پوری ہو گئی، فائل خودکار محفوظ ہو رہی ہے۔');
+    window.dispatchEvent(new CustomEvent('fieldmic:auto-stop'));
+  }, [showToast]);
+
   const engine = useAudioEngine({
     settings,
     onRecordingSaved: handleRecordingSaved,
     onStorageChanged: refreshStorage,
+    onLimitReached: handleLimitReached,
   });
+
+  useEffect(() => {
+    const onAutoStop = () => {
+      engine.stopRecording();
+    };
+    window.addEventListener('fieldmic:auto-stop', onAutoStop);
+    return () => window.removeEventListener('fieldmic:auto-stop', onAutoStop);
+  }, [engine]);
 
   const updateSettings = useCallback((patch: Partial<AudioSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
@@ -264,6 +280,7 @@ export default function App() {
   const navItems: { id: AppView; label: string; icon: typeof Disc }[] = [
     { id: 'recorder', label: 'ریکارڈر', icon: Disc },
     { id: 'livemic', label: 'لائیو مائیک', icon: Headphones },
+    { id: 'voicetyping', label: 'آواز سے لکھیں', icon: Type },
     { id: 'library', label: 'لائبریری', icon: FolderOpen },
   ];
 
@@ -422,6 +439,10 @@ export default function App() {
           />
         )}
 
+        <div className={view === 'voicetyping' ? '' : 'hidden'}>
+          <VoiceTypingView onNotify={showToast} />
+        </div>
+
         {view === 'library' && (
           <LibraryView
             recordings={recordings}
@@ -460,7 +481,7 @@ export default function App() {
         aria-label="موبائل نیویگیشن"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#262B36] bg-[#0B0D11]/95 backdrop-blur-md pb-safe md:hidden"
       >
-        <div className="grid h-16 grid-cols-3">
+        <div className="grid h-16 grid-cols-4">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = view === item.id;

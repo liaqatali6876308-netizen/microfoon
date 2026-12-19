@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendChunk, createSession, finalizeSession, updateSessionMeta } from '../lib/db';
 import { defaultRecordingTitle, getSupportedMimeType } from '../lib/format';
 import {
+  MAX_FILE_DURATION_MS,
   QUALITY_PRESETS,
   type ActiveSession,
   type AudioSettings,
@@ -21,12 +22,14 @@ interface UseAudioEngineOptions {
   settings: AudioSettings;
   onRecordingSaved: (meta: RecordingMeta) => void;
   onStorageChanged: () => void;
+  onLimitReached?: () => void;
 }
 
 export function useAudioEngine({
   settings,
   onRecordingSaved,
   onStorageChanged,
+  onLimitReached,
 }: UseAudioEngineOptions) {
   const [recorderState, setRecorderState] = useState<RecorderState>('idle');
   const [isMonitorActive, setIsMonitorActive] = useState(false);
@@ -77,6 +80,9 @@ export function useAudioEngine({
   const lastPeakResetRef = useRef(0);
   const lastPeakSampleRef = useRef(0);
   const clipUntilRef = useRef(0);
+  const limitTriggeredRef = useRef(false);
+  const onLimitReachedRef = useRef(onLimitReached);
+  onLimitReachedRef.current = onLimitReached;
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -223,6 +229,14 @@ export function useAudioEngine({
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const ctx = new AudioCtx({ latencyHint: 'interactive' });
+        ctx.onstatechange = () => {
+          if (
+            ctx.state === 'suspended' &&
+            (recorderRef.current?.state === 'recording' || (monitorGainRef.current?.gain.value ?? 0) > 0)
+          ) {
+            ctx.resume().catch(() => undefined);
+          }
+        };
         if (ctx.state === 'suspended') {
           await ctx.resume();
         }
@@ -379,7 +393,17 @@ export function useAudioEngine({
       }
 
       if (recorderState === 'recording') {
-        setElapsedMs(accumulatedMsRef.current + (performance.now() - segmentStartPerfRef.current));
+        const nextElapsed =
+          accumulatedMsRef.current + (performance.now() - segmentStartPerfRef.current);
+        if (nextElapsed >= MAX_FILE_DURATION_MS) {
+          setElapsedMs(MAX_FILE_DURATION_MS);
+          if (!limitTriggeredRef.current) {
+            limitTriggeredRef.current = true;
+            onLimitReachedRef.current?.();
+          }
+        } else {
+          setElapsedMs(nextElapsed);
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -429,6 +453,7 @@ export function useAudioEngine({
     peaksRef.current = [];
     markersRef.current = [];
     pendingWritesRef.current = [];
+    limitTriggeredRef.current = false;
 
     setElapsedMs(0);
     setCurrentSizeBytes(0);
@@ -610,6 +635,22 @@ export function useAudioEngine({
     setMarkers([]);
   }, [recorderState, releaseWakeLock, onRecordingSaved, onStorageChanged]);
 
+  // Keep Wake Lock and AudioContext alive whenever returning to the app or unlocking phone
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (recorderState === 'recording' || isMonitorActive) {
+          acquireWakeLock();
+          if (audioCtxRef.current?.state === 'suspended') {
+            audioCtxRef.current.resume().catch(() => undefined);
+          }
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [recorderState, isMonitorActive, acquireWakeLock]);
+
   // Warn user only if actively recording and closing tab
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -638,6 +679,7 @@ export function useAudioEngine({
     errorMessage,
     clearError: () => setErrorMessage(null),
     elapsedMs,
+    maxDurationMs: MAX_FILE_DURATION_MS,
     currentSizeBytes,
     chunkCount,
     sampleRate,

@@ -2,6 +2,7 @@ import {
   Check,
   Copy,
   Download,
+  FileText,
   Flag,
   Mic,
   Pause,
@@ -30,6 +31,7 @@ import {
   sanitizeFilename,
   shortFormatLabel,
 } from '../lib/format';
+import { downloadTxtFile } from '../lib/textExport';
 import { convertBlobToWav, triggerBlobDownload } from '../lib/wav';
 import type { RecordingMarker, RecordingMeta } from '../types/audio';
 import { SeekWaveformCanvas } from './AudioCanvas';
@@ -235,6 +237,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
     onNotify(ok ? 'ریکارڈنگ کا پورا مواد کاپی ہو گیا۔' : 'کاپی نہیں ہو سکا۔');
   };
 
+  const handleDownloadTextFile = (rec: RecordingMeta) => {
+    const currentNotes = notesDrafts[rec.id] ?? rec.notes ?? '';
+    const content = formatRecordingForCopy({ ...rec, notes: currentNotes });
+    downloadTxtFile(rec.title, content, rec.createdAt);
+    onNotify('ٹیکسٹ فائل (.txt) ڈاؤن لوڈ ہو گئی۔');
+  };
+
   const handleCopyMarkers = async (rec: RecordingMeta) => {
     const ok = await copyText(formatMarkersForCopy(rec.markers));
     onNotify(ok ? 'تمام مارکرز کاپی ہو گئے۔' : 'کاپی نہیں ہو سکا۔');
@@ -416,7 +425,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             ابھی کوئی ریکارڈنگ نہیں ہے
           </h2>
           <p className="mt-1.5 max-w-sm text-sm text-[#94A3B8]">
-            آپ کی ہر ریکارڈنگ مکمل طور پر آپ کے آلے پر محفوظ رہے گی اور وقت کی کوئی حد نہیں ہے۔
+            آپ کی ہر ریکارڈنگ مکمل طور پر آپ کے آلے پر محفوظ رہے گی اور فی فائل حد 300 منٹ (5 گھنٹے) ہے۔
           </p>
           <button
             type="button"
@@ -700,6 +709,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                         >
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>پورا مواد کاپی کریں</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadTextFile(rec)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#262B36] bg-[#13161C] px-3 text-xs font-medium text-[#E2E8F0] hover:border-[#F59E0B] whitespace-nowrap shrink-0"
+                        >
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>TXT فائل</span>
                         </button>
                         <button
                           type="button"

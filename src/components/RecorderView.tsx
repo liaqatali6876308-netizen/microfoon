@@ -18,6 +18,8 @@ import {
   shortFormatLabel,
 } from '../lib/format';
 import {
+  MAX_FILE_DURATION_MINUTES,
+  MAX_FILE_DURATION_MS,
   QUALITY_PRESETS,
   type AudioSettings,
   type RecorderState,
@@ -96,11 +98,6 @@ export const RecorderView: React.FC<RecorderViewProps> = ({
 
   const activePreset =
     QUALITY_PRESETS.find((p) => p.id === settings.quality) ?? QUALITY_PRESETS[1];
-  const bytesPerHour = (activePreset.bitrate / 8) * 3600;
-  const estHoursRemaining =
-    storageInfo.supported && storageInfo.freeBytes > 0
-      ? Math.floor(storageInfo.freeBytes / bytesPerHour)
-      : null;
 
   const usagePct =
     storageInfo.supported && storageInfo.quotaBytes > 0
@@ -140,7 +137,7 @@ export const RecorderView: React.FC<RecorderViewProps> = ({
                   ? '❚❚ روکا گیا'
                   : isSaving
                   ? 'محفوظ ہو رہا ہے...'
-                  : 'تیار · کوئی وقت کی حد نہیں'}
+                  : 'تیار · ریکارڈ کرنے کے لیے دبا دیں'}
               </span>
               <span aria-hidden="true">·</span>
               <span dir="ltr" className="font-mono tabular-nums">{(sampleRate / 1000).toFixed(1)} kHz</span>
@@ -202,19 +199,40 @@ export const RecorderView: React.FC<RecorderViewProps> = ({
                   ? `${formatBytes(currentSizeBytes)} آلے پر محفوظ`
                   : 'آواز براہ راست آپ کے آلے پر محفوظ ہوتی ہے'}
               </span>
-              {isActive && (
+              {isActive ? (
                 <>
                   <span aria-hidden="true">·</span>
                   <span>{chunkCount} حصے محفوظ</span>
                 </>
-              )}
-              {!isActive && estHoursRemaining !== null && (
+              ) : (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>تقریباً {estHoursRemaining.toLocaleString('en-US')} گھنٹے کی گنجائش</span>
+                  <span>فی فائل حد: {MAX_FILE_DURATION_MINUTES} منٹ (5 گھنٹے)</span>
                 </>
               )}
             </div>
+
+            {isActive && (
+              <div className="mx-auto mt-4 max-w-md space-y-1.5">
+                <div dir="ltr" className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C2028]">
+                  <div
+                    className="h-full rounded-full bg-[#EF4444] transition-all duration-200"
+                    style={{
+                      width: `${Math.min(100, (elapsedMs / MAX_FILE_DURATION_MS) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
+                  <span>فی فائل حد: {MAX_FILE_DURATION_MINUTES} منٹ</span>
+                  <span>
+                    باقی وقت:{' '}
+                    <span dir="ltr" className="font-mono text-[#CBD5E1]">
+                      {formatTimecode(Math.max(0, MAX_FILE_DURATION_MS - elapsedMs), false)}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Visualizer canvas */}
