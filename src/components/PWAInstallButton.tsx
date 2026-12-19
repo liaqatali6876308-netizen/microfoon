@@ -10,6 +10,15 @@ export const PWAInstallButton: React.FC = () => {
     return null;
   }
 
+  const isInIframe =
+    typeof window !== 'undefined' && (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+
   const handleClick = async () => {
     if (isInstallable) {
       await install();
@@ -46,7 +55,7 @@ export const PWAInstallButton: React.FC = () => {
                 id="install-guide-title"
                 className="font-display text-lg font-semibold text-[#F1F5F9]"
               >
-                آف لائن استعمال کریں
+                ایپ کیسے انسٹال کریں
               </h2>
               <button
                 type="button"
@@ -57,6 +66,12 @@ export const PWAInstallButton: React.FC = () => {
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {isInIframe && (
+              <div className="mt-4 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-3 text-xs leading-relaxed text-[#FEF3C7]">
+                پری ویو ونڈو کے اندر سے براؤزر ایپ انسٹال نہیں کرنے دیتا۔ پہلے اپنی لائیو ویب سائٹ کا لنک براہِ راست Chrome یا Safari میں کھولیں، پھر انسٹال دبائیں۔
+              </div>
+            )}
 
             {isIOS ? (
               <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#CBD5E1]">
@@ -80,15 +95,19 @@ export const PWAInstallButton: React.FC = () => {
               </div>
             ) : (
               <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#CBD5E1]">
-                <p>یہ ایپ خود بخود آف لائن استعمال کے لیے محفوظ ہو جاتی ہے۔ الگ ایپ کے طور پر انسٹال کرنے کے لیے:</p>
+                <p>فیلڈ مائیک کو موبائل یا کمپیوٹر پر انسٹال کرنے کے لیے:</p>
                 <ol className="space-y-2.5 text-[#E2E8F0]">
                   <li className="flex items-start gap-2.5">
                     <span className="font-mono text-xs text-[#F59E0B] mt-1">01</span>
-                    <span>براؤزر مینو کھولیں یا ایڈریس بار میں انسٹال آئیکن دبائیں۔</span>
+                    <span>Chrome یا Edge کے مینو (⋮) کو کھولیں یا ایڈریس بار میں انسٹال آئیکن دبائیں۔</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="font-mono text-xs text-[#F59E0B] mt-1">02</span>
-                    <span><strong>Install</strong> یا <strong>Add to Home Screen</strong> منتخب کریں۔</span>
+                    <span><strong>Install app</strong> یا <strong>Add to Home screen</strong> منتخب کریں۔</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="font-mono text-xs text-[#F59E0B] mt-1">03</span>
+                    <span>انسٹال ہونے کے بعد ایپ کو ایک بار کھول لیں تاکہ وہ مکمل آف لائن محفوظ ہو جائے۔</span>
                   </li>
                 </ol>
               </div>

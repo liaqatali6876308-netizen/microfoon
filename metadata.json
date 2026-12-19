@@ -1,6 +1,6 @@
 {
   "name": "FieldMic",
-  "description": "آف لائن مائیکروفون ایمپلیفائر اور لامحدود دورانیے کا آڈیو ریکارڈر جو آپ کے آلے پر محفوظ رہتا ہے۔",
+  "description": "سادہ اردو بول کر لکھنے (Speech to Text) کی ایپ — 300 منٹ تک مسلسل اور مکمل کاپی کی سہولت۔",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

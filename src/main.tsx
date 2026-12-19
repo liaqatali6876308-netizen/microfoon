@@ -11,11 +11,15 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-registerSW({
-  immediate: true,
-  onOfflineReady() {
-    window.dispatchEvent(new CustomEvent('fieldmic:offline-ready'));
-  },
-});
+try {
+  registerSW({
+    immediate: true,
+    onOfflineReady() {
+      window.dispatchEvent(new CustomEvent('fieldmic:offline-ready'));
+    },
+  });
+} catch {
+  // Never block app render if service worker registration fails
+}
 
 createRoot(document.getElementById('root')!).render(<App />);

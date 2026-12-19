@@ -5,41 +5,54 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+// Use /microfoon/ on GitHub Pages, and / everywhere else (prevents white screen in preview)
+const APP_BASE =
+  process.env.VITE_BASE || (process.env.GITHUB_ACTIONS === 'true' ? '/microfoon/' : '/');
+
 export default defineConfig(() => {
- return {
-  base: '/microfoon/',
-  plugins: [
+  return {
+    base: APP_BASE,
+    plugins: [
       react(),
       tailwindcss(),
       VitePWA({
+        base: APP_BASE,
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: [
+          'icon.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
-          id: '/',
-          name: 'فیلڈ مائیک — آف لائن مائیکروفون',
+          id: APP_BASE,
+          name: 'فیلڈ مائیک — اردو وائس ٹو ٹیکسٹ',
           short_name: 'فیلڈ مائیک',
-          description: 'آف لائن مائیکروفون ایمپلیفائر اور لامحدود دورانیے کا آڈیو ریکارڈر۔',
+          description: 'سادہ اردو بول کر لکھنے (Speech to Text) کی ایپ — 300 منٹ تک مسلسل۔',
+          lang: 'ur',
+          dir: 'rtl',
           theme_color: '#0B0D11',
           background_color: '#0B0D11',
           display: 'standalone',
           orientation: 'any',
-          start_url: '/',
-          scope: '/',
+          start_url: APP_BASE,
+          scope: APP_BASE,
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${APP_BASE}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${APP_BASE}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${APP_BASE}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -48,23 +61,20 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: 'index.html',
+          navigateFallback: `${APP_BASE}index.html`,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+          if (error) return;
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
